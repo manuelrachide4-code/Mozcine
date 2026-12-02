@@ -1,0 +1,8 @@
+{
+  "name": "CineStream",
+  "description": "A beautiful movie and series streaming app featuring integration for high-quality visuals and seamless playback.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

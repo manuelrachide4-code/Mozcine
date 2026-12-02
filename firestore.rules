@@ -1,0 +1,162 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isRootAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email == 'neliocriar@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isRootAdmin() || (
+        isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        exists(/databases/$(database)/documents/settings/global) &&
+        (request.auth.token.email in get(/databases/$(database)/documents/settings/global).data.get('adminEmails', []))
+      );
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'watchlistIds', 'updatedAt']) &&
+             data.uid is string && data.uid == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.watchlistIds is list && data.watchlistIds.size() <= 200 &&
+             data.updatedAt is string && data.updatedAt.size() <= 60 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('avatarId' in data) || (data.avatarId is string && data.avatarId.size() <= 30)) &&
+             (!('plan' in data) || (data.plan in ['PRO 4K', 'ULTRA HDR', 'VIP 7 DIAS', 'VIP MENSAL'])) &&
+             (!('planExpiresAt' in data) || (data.planExpiresAt is string && data.planExpiresAt.size() <= 60)) &&
+             (!('role' in data) || (data.role in ['user', 'admin'])) &&
+             (!('isBanned' in data) || (data.isBanned is bool)) &&
+             (!('banReason' in data) || (data.banReason is string && data.banReason.size() <= 300));
+    }
+
+    function isValidPlatformSettings(data) {
+      return data.keys().hasAll(['maintenanceMode', 'maintenanceMessage', 'supportPhone', 'bannedEmails', 'ads', 'updatedAt']) &&
+             data.maintenanceMode is bool &&
+             data.maintenanceMessage is string && data.maintenanceMessage.size() <= 600 &&
+             data.supportPhone is string && data.supportPhone.size() <= 40 &&
+             data.bannedEmails is list && data.bannedEmails.size() <= 500 &&
+             data.ads is list && data.ads.size() <= 50 &&
+             (!('adminEmails' in data) || (data.adminEmails is list && data.adminEmails.size() <= 50)) &&
+             (!('gta6ApprovedEmails' in data) || (data.gta6ApprovedEmails is list && data.gta6ApprovedEmails.size() <= 1000)) &&
+             (!('gta6Requests' in data) || (data.gta6Requests is list && data.gta6Requests.size() <= 500)) &&
+             (!('gta6DownloadUrl' in data) || (data.gta6DownloadUrl is string && data.gta6DownloadUrl.size() <= 600)) &&
+             data.updatedAt is string && data.updatedAt.size() <= 60;
+    }
+
+    function isValidPlanRequest(data, requestId) {
+      return isValidId(requestId) &&
+             data.keys().hasAll(['id', 'userId', 'userName', 'userEmail', 'planId', 'planBadge', 'priceMT', 'durationDays', 'status', 'createdAt']) &&
+             data.keys().hasOnly(['id', 'userId', 'userName', 'userEmail', 'userPhone', 'planId', 'planBadge', 'priceMT', 'durationDays', 'paymentMethod', 'status', 'expiresAt', 'createdAt']) &&
+             data.id is string && data.id == requestId && data.id.size() <= 120 &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             ((isSignedIn() && data.userId == request.auth.uid) || (!isSignedIn() && data.userId == 'guest') || isAdmin()) &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 160 &&
+             (!('userPhone' in data) || (data.userPhone is string && data.userPhone.size() <= 60)) &&
+             (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod.size() <= 80)) &&
+             data.planId in ['7dias', 'mensal'] &&
+             data.planBadge in ['VIP 7 DIAS', 'VIP MENSAL'] &&
+             ((data.planId == '7dias' && data.priceMT == 100 && data.durationDays == 7 && data.planBadge == 'VIP 7 DIAS') ||
+              (data.planId == 'mensal' && data.priceMT == 319 && data.durationDays == 30 && data.planBadge == 'VIP MENSAL')) &&
+             data.status in ['pending', 'approved'] &&
+             (!('expiresAt' in data) || (data.expiresAt is string && data.expiresAt.size() <= 60)) &&
+             data.createdAt is string && data.createdAt.size() <= 60;
+    }
+
+    function isValidMediaReview(data, reviewId) {
+      return isValidId(reviewId) &&
+             data.keys().hasAll(['id', 'mediaId', 'tmdbId', 'mediaType', 'mediaTitle', 'userId', 'userName', 'userAvatarId', 'stars', 'comment', 'createdAt']) &&
+             data.id is string && data.id == reviewId && data.id.size() <= 120 &&
+             data.mediaId is string && data.mediaId.size() >= 1 && data.mediaId.size() <= 100 &&
+             data.tmdbId is number &&
+             data.mediaType in ['movie', 'tv'] &&
+             data.mediaTitle is string && data.mediaTitle.size() >= 1 && data.mediaTitle.size() <= 160 &&
+             data.userId is string && data.userId == request.auth.uid && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
+             data.userAvatarId in ['crimson', 'gold', 'emerald', 'sapphire'] &&
+             data.stars is number && data.stars >= 1 && data.stars <= 5 &&
+             data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 800 &&
+             data.createdAt is string && data.createdAt.size() <= 60;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && (
+        isRootAdmin() || (
+          isOwner(userId) &&
+          isValidUserProfile(request.resource.data, userId) &&
+          !('isBanned' in request.resource.data && request.resource.data.isBanned == true) &&
+          request.resource.data.get('role', 'user') == 'user' &&
+          request.resource.data.get('plan', 'ULTRA HDR') in ['PRO 4K', 'ULTRA HDR'] &&
+          !('planExpiresAt' in request.resource.data)
+        )
+      );
+      allow update: if isValidId(userId) && (
+        isRootAdmin() || (
+          isAdmin() &&
+          isValidUserProfile(request.resource.data, userId) &&
+          request.resource.data.get('role', 'user') == resource.data.get('role', 'user') &&
+          resource.data.get('email', '') != 'neliocriar@gmail.com'
+        ) || (
+          isOwner(userId) &&
+          isValidUserProfile(request.resource.data, userId) &&
+          request.resource.data.get('role', 'user') == resource.data.get('role', 'user') &&
+          (!('isBanned' in resource.data) || request.resource.data.get('isBanned', false) == resource.data.get('isBanned', false)) &&
+          request.resource.data.get('plan', 'ULTRA HDR') == resource.data.get('plan', 'ULTRA HDR') &&
+          request.resource.data.get('planExpiresAt', '') == resource.data.get('planExpiresAt', '')
+        )
+      );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isRootAdmin());
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow create: if isRootAdmin() && isValidPlatformSettings(request.resource.data);
+      allow update: if isValidPlatformSettings(request.resource.data) && (
+        isRootAdmin() || (
+          isAdmin() &&
+          request.resource.data.get('adminEmails', []) == resource.data.get('adminEmails', [])
+        )
+      );
+      allow delete: if isRootAdmin();
+    }
+
+    match /gta6_requests/{requestId} {
+      allow read, write: if false;
+    }
+
+    match /plan_requests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidPlanRequest(request.resource.data, requestId) &&
+        (isAdmin() || request.resource.data.status == 'pending');
+      allow update, delete: if isAdmin() && isValidId(requestId);
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidMediaReview(request.resource.data, reviewId);
+      allow update: if isSignedIn() && resource.data.userId == request.auth.uid && isValidMediaReview(request.resource.data, reviewId);
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+  }
+}

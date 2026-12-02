@@ -1,0 +1,308 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account profile, preferences, ban status, and synced watchlist for CINEFLIX PRO",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Unique user identifier"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "User email address"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name"
+        },
+        "avatarId": {
+          "type": "string",
+          "description": "Selected cinema avatar preset ID"
+        },
+        "plan": {
+          "type": "string",
+          "enum": ["PRO 4K", "ULTRA HDR", "VIP 7 DIAS", "VIP MENSAL"],
+          "description": "Subscription tier label"
+        },
+        "planExpiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "VIP subscription expiration timestamp"
+        },
+        "watchlistIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of saved media item IDs"
+        },
+        "isBanned": {
+          "type": "boolean",
+          "description": "Whether the user is banned by the administrator"
+        },
+        "banReason": {
+          "type": "string",
+          "description": "Reason for account ban"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "description": "User administrative role (default user; only root admin neliocriar@gmail.com can promote/demote)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last profile update timestamp"
+        }
+      },
+      "required": ["uid", "displayName", "watchlistIds", "updatedAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global administrative configuration including maintenance mode, ads, banned emails, delegated admin emails, and support contact",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": {
+          "type": "boolean",
+          "description": "Whether maintenance mode is active for non-admin users"
+        },
+        "maintenanceMessage": {
+          "type": "string",
+          "description": "Custom message shown on the maintenance screen"
+        },
+        "supportPhone": {
+          "type": "string",
+          "description": "Official support phone/WhatsApp number (+258846658577)"
+        },
+        "bannedEmails": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of banned user email addresses"
+        },
+        "adminEmails": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of delegated administrator emails promoted by root admin"
+        },
+        "banReasons": {
+          "type": "object",
+          "description": "Map of email address to ban reason string"
+        },
+        "ads": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "List of active promotional banners and announcements"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last admin settings update timestamp"
+        }
+      },
+      "required": ["maintenanceMode", "maintenanceMessage", "supportPhone", "bannedEmails", "ads", "updatedAt"]
+    },
+    "Gta6Request": {
+      "title": "Gta6Request",
+      "description": "User requisition for Grand Theft Auto VI (GTA 6) priced at 1900 MT awaiting Admin validation",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique request ID"
+        },
+        "userName": {
+          "type": "string",
+          "description": "Requester full name"
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "Requester email to be validated by Admin"
+        },
+        "userPhone": {
+          "type": "string",
+          "description": "Requester phone or M-Pesa/e-Mola contact"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Selected payment method for 1900 MT"
+        },
+        "priceMT": {
+          "type": "number",
+          "description": "Price in Meticais (1900)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved"],
+          "description": "Validation status"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Request creation timestamp"
+        }
+      },
+      "required": ["id", "userName", "userEmail", "priceMT", "status", "createdAt"]
+    },
+    "MediaReview": {
+      "title": "MediaReview",
+      "description": "User 1-to-5 star rating and comment for a movie or TV series",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique review ID"
+        },
+        "mediaId": {
+          "type": "string",
+          "description": "Catalog media item ID"
+        },
+        "tmdbId": {
+          "type": "number",
+          "description": "TMDB numeric ID"
+        },
+        "mediaType": {
+          "type": "string",
+          "enum": ["movie", "tv"],
+          "description": "Media type (movie or tv)"
+        },
+        "mediaTitle": {
+          "type": "string",
+          "description": "Movie or series title"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Author user UID"
+        },
+        "userName": {
+          "type": "string",
+          "description": "Author display name"
+        },
+        "userAvatarId": {
+          "type": "string",
+          "enum": ["crimson", "gold", "emerald", "sapphire"],
+          "description": "Author avatar preset ID"
+        },
+        "stars": {
+          "type": "number",
+          "description": "Star rating from 1 to 5"
+        },
+        "comment": {
+          "type": "string",
+          "description": "User review comment text"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Review creation timestamp"
+        }
+      },
+      "required": ["id", "mediaId", "tmdbId", "mediaType", "mediaTitle", "userId", "userName", "userAvatarId", "stars", "comment", "createdAt"]
+    },
+    "SubscriptionRequest": {
+      "title": "SubscriptionRequest",
+      "description": "User subscription requisition for 100 MT (7 days) or 319 MT (monthly) VIP plan awaiting Admin confirmation",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique plan request ID"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID or guest marker"
+        },
+        "userName": {
+          "type": "string",
+          "description": "Subscriber name"
+        },
+        "userEmail": {
+          "type": "string",
+          "description": "Subscriber email for activation"
+        },
+        "userPhone": {
+          "type": "string",
+          "description": "Subscriber WhatsApp / M-Pesa phone"
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["7dias", "mensal"],
+          "description": "Selected plan identifier"
+        },
+        "planBadge": {
+          "type": "string",
+          "enum": ["VIP 7 DIAS", "VIP MENSAL"],
+          "description": "Display badge for the selected plan"
+        },
+        "priceMT": {
+          "type": "number",
+          "description": "Plan price in Meticais (100 or 319)"
+        },
+        "durationDays": {
+          "type": "number",
+          "description": "Plan duration in days (7 or 30)"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Selected payment method (M-Pesa, e-Mola, etc.)"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved"],
+          "description": "Activation status"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "VIP expiration timestamp once approved"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Request creation timestamp"
+        }
+      },
+      "required": ["id", "userId", "userName", "userEmail", "planId", "planBadge", "priceMT", "durationDays", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Stores individual user profile, watchlist, VIP plan, and ban state"
+    },
+    "/settings/{settingId}": {
+      "schema": {
+        "$ref": "#/entities/PlatformSettings"
+      },
+      "description": "Stores global admin configuration under /settings/global"
+    },
+    "/gta6_requests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/Gta6Request"
+      },
+      "description": "Stores GTA 6 (1900 MT) purchase and download requisitions"
+    },
+    "/plan_requests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/SubscriptionRequest"
+      },
+      "description": "Stores VIP plan subscription requests (100 MT 7 days / 319 MT monthly)"
+    },
+    "/reviews/{reviewId}": {
+      "schema": {
+        "$ref": "#/entities/MediaReview"
+      },
+      "description": "Stores 1-5 star ratings and comments for movies and TV series"
+    }
+  }
+}
